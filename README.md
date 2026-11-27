@@ -21,7 +21,7 @@
 
 ## 文档
 
-- [核心概念](doc/concepts.md)：资源（URI）、喜好、喜好数据库、喜好模型、人以群分与喜好分层
+- [核心概念](doc/concepts.md)：Attention Token（ATT）、资源（URI）、喜好与个人货币系统、喜好数据库、喜好模型、人以群分与喜好分层
 - [技术架构草图](doc/architecture.md)：总体视图、节点组件、协议面与三层喜好网络
 - [MVP 拆解](doc/mvp.md)：从个人喜好单机 Agent 到群体喜好网络的里程碑规划
 - [源码目录](src/README.md)：已落地组件与分层说明

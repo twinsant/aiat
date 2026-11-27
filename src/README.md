@@ -6,4 +6,4 @@ AIAT 的源码目录。每个子目录是一个可以单独构建、单独测试
 | --- | --- | --- |
 | `ai-reading/` | AI 阅读组件：订阅 RSS/Atom 资源、抓取解析、面板阅读（M1 个人喜好层入口） | 已在日常使用，24 个用例 |
 
-组件的分层约定（`core/` 与框架无关，`host/` 只做适配，`client/` 只做界面）写在各自目录的 README 里。语言的边界暂时不统一：现有组件是 ES Module，`doc/mvp.md` 里为 MVP 主线候选的是 Python。`core/` 之所以要和框架、和宿主分开，就是为了将来换语言时能拿它当行为基准，也方便按 [核心概念](../doc/concepts.md) 逐步接上本地 SQLite 喜好数据库（URI + `true`/`false` 喜好标记）与本地喜好模型。
+组件的分层约定（`core/` 与框架无关，`host/` 只做适配，`client/` 只做界面）写在各自目录的 README 里。语言的边界暂时不统一：现有组件是 ES Module，`doc/mvp.md` 里为 MVP 主线候选的是 Python。`core/` 之所以要和框架、和宿主分开，就是为了将来换语言时能拿它当行为基准，也方便按 [核心概念](../doc/concepts.md) 逐步接上本地 SQLite 喜好数据库（URI、`true`/`false` 喜好标记与个人 ATT 计量）与本地喜好模型。
