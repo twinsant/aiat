@@ -11,7 +11,15 @@
  * @module aiat-reading/host
  */
 
+import {
+  appendAttention, attentionFile, normalizeAttention, readAttention, summarizeAttention,
+} from '../core/attention.js'
+import { readArticle } from '../core/article.js'
 import { addFeed, collectItems, MAX_FEEDS, removeFeed } from '../core/feed.js'
+import {
+  contentTypeOf, fetchImage, findCached, mediaDir, pruneCache, readCached, saveImage,
+} from '../core/media.js'
+import { normalizeFeedUrl } from '../core/parse.js'
 import { defaultStorePath, readFeeds, writeFeeds } from '../core/store.js'
 
 /** Plugin name registered with the Loader. */
@@ -28,6 +36,17 @@ function sendJson(res, status, payload) {
     'content-length': Buffer.byteLength(body),
   })
   res.end(body)
+}
+
+/** Stream image bytes with a content-addressed cache policy. */
+function sendImage(res, buffer, contentType) {
+  res.writeHead(200, {
+    'content-type': contentType,
+    'content-length': buffer.length,
+    // The path is content-addressed, so a cached copy can be held indefinitely.
+    'cache-control': 'public, max-age=31536000, immutable',
+  })
+  res.end(buffer)
 }
 
 /** Read a small JSON request body. */
@@ -96,7 +115,62 @@ function createHandler(origin) {
       if (route === '/items' && method === 'GET') {
         const feeds = readFeeds(store)
         const { items, errors, fetchedAt } = await collectItems(feeds)
-        sendJson(res, 200, { feeds, items, errors, fetchedAt })
+        // Fold the reading log into the list response: the panel shows how long
+        // each entry has been read, and asking for it separately would make the
+        // list render in two passes.
+        const attention = summarizeAttention(readAttention(attentionFile(store)))
+        const annotated = items.map((item) => {
+          const read = attention.get(item.link)
+          if (read === undefined) return item
+          return {
+            ...item,
+            readMs: Math.round(read.activeMs),
+            readSessions: read.sessions,
+            readChars: read.chars,
+            readCharsPerMinute: read.charsPerMinute,
+          }
+        })
+        sendJson(res, 200, { feeds, items: annotated, errors, fetchedAt })
+        return
+      }
+      if (route === '/image' && method === 'GET') {
+        const target = normalizeFeedUrl(url.searchParams.get('url'))
+        if (target === null) {
+          const error = new Error('enter an http(s) URL')
+          error.status = 400
+          throw error
+        }
+        if (store === undefined) throw new Error('store path unavailable')
+        const dir = mediaDir(store)
+        const cached = findCached(dir, target)
+        if (cached !== null) {
+          const bytes = readCached(cached)
+          if (bytes !== null) {
+            sendImage(res, bytes, contentTypeOf(cached))
+            return
+          }
+        }
+        // The article page is the Referer most publishers expect.
+        const referer = normalizeFeedUrl(url.searchParams.get('referer')) ?? undefined
+        const image = await fetchImage(target, referer === undefined ? {} : { referer })
+        saveImage(dir, target, image)
+        pruneCache(dir)
+        sendImage(res, image.buffer, image.contentType)
+        return
+      }
+      if (route === '/article' && method === 'GET') {
+        const target = normalizeFeedUrl(url.searchParams.get('url'))
+        if (target === null) {
+          const error = new Error('enter an http(s) URL')
+          error.status = 400
+          throw error
+        }
+        sendJson(res, 200, await readArticle(target))
+        return
+      }
+      if (route === '/attention' && method === 'POST') {
+        const record = normalizeAttention(await readJsonBody(req))
+        sendJson(res, 200, { ok: true, file: appendAttention(record, attentionFile(store)) })
         return
       }
       sendJson(res, 404, { error: `no route for ${method} ${route}` })

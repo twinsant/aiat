@@ -11,14 +11,16 @@ src/ai-reading/
 ├── core/                  与框架无关，可单独测试、可移植
 │   ├── parse.js           RSS 2.0 / Atom 解析（零依赖，纯函数）
 │   ├── store.js           订阅列表的读写（路径由调用方传入）
-│   └── feed.js            抓取、合并、增删订阅（fetch 可注入）
+│   ├── feed.js            抓取、合并、增删订阅（fetch 可注入）
+│   ├── article.js         正文抽取：HTML → 段落 + Markdown 子集
+│   └── media.js           图片代理缓存：SSRF 校验、体积上限、LRU 淘汰
 ├── host/index.js          DSH 宿主：注册 /ai-reading 路由、同源校验、响应封装
 ├── client/client.js       Web 面板：侧栏入口 + 主区域列表（客户端打包，单文件）
 ├── locale/{zh,en}.json    导航与面板的元信息
 ├── docs/DETAIL.md         面向使用者的说明（DSH 插件详情页会读它）
 ├── icon.svg               侧栏图标
 ├── cordis.patch.yml       DSH 插件的挂载补丁
-└── test/                  node:test，零依赖：24 个用例
+└── test/                  node:test，零依赖：48 个用例
 ```
 
 ## 三层的边界
